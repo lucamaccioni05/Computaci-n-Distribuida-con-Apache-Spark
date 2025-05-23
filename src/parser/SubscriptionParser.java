@@ -33,7 +33,6 @@ public class SubscriptionParser extends GeneralParser{
                 String url = obj.getString("url");
                 JSONArray urlParams = obj.getJSONArray("urlParams");
                 String urlType = obj.getString("urlType");
-                String download = obj.getString("download");
 
                 //Creo una singleSubscription con los parametros
                 SingleSubscription single = new SingleSubscription (url , null , urlType);
