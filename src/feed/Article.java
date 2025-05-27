@@ -63,9 +63,7 @@ public class Article {
         return "Article [title=" + title + ", text=" + text + ", publicationDate=" + publicationDate + ", link=" + link
                 + "]";
     }
-    
-    
-    
+        
     public NamedEntity getNamedEntity(String namedEntity){
         for (NamedEntity n: namedEntityList){
             if (n.getName().compareTo(namedEntity) == 0){               
@@ -79,6 +77,7 @@ public class Article {
         NamedEntity ne = this.namedEntityList.get(i);
         return ne;
     }
+
     public int getSizeNeList(){
         int size = this.namedEntityList.size();
         return  size;
@@ -98,6 +97,7 @@ public class Article {
                 if (ne == null) {
                     this.namedEntityList.add(new NamedEntity(s, h.getCategory(s),1));
                 }else {
+                    ne.updateTimesMentioned(s);
                     ne.incFrequency();
                 }
             }
