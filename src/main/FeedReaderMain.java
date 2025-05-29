@@ -69,10 +69,21 @@ public class FeedReaderMain {
 
             // Mapear el RDD para realizar las solicitudes HTTP y parsear los feeds
             JavaRDD<Feed> feedsRDD = urlsRDD.map(url -> {
-                HttpRequester httpreq = new HttpRequester();
-                String feedrssxml = httpreq.getFeedRss(url); // El parámetro ya está en la URL
-                RssParser parserRss = new RssParser();
-                return parserRss.parser(feedrssxml);
+                try {
+                    HttpRequester httpreq = new HttpRequester();
+                    String feedrssxml = httpreq.getFeedRss(url);
+                    if (feedrssxml != null) {
+                        RssParser parserRss = new RssParser();
+                        return parserRss.parser(feedrssxml);
+                    } else {
+                        System.err.println("Failed to fetch RSS feed for URL: " + url);
+                        return null; // Or return a special "error" Feed object
+                    }
+                } catch (Exception e) {
+                    System.err.println("Error processing URL: " + url + " - " + e.getMessage());
+                    e.printStackTrace();
+                    return null; // Or return a special "error" Feed object
+                }
             });
 
             // Recolectar los resultados en una lista

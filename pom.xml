@@ -3,6 +3,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
     <!--java -jar target/feedreader-1.0-SNAPSHOT-jar-with-dependencies.jar-->
+    
 
     <!-- Información del proyecto -->
     <groupId>com.example</groupId>
@@ -14,24 +15,35 @@
     <description>Proyecto FeedReader</description>
     <url>http://www.example.com</url>
 
-    <!-- Propiedades del proyecto -->
+    <!-- Propiedades del proyecto -->   
     <properties>
         <maven.compiler.source>11</maven.compiler.source>
         <maven.compiler.target>11</maven.compiler.target>
+        <spark.version>3.5.5</spark.version>
+        <scala.version>2.12</scala.version> <!-- Scala 2.12 para Spark 3.x -->
     </properties>
 
     <dependencies>
         <dependency>
             <groupId>org.apache.spark</groupId>
-            <artifactId>spark-sql_2.13</artifactId>
-            <version>4.0.0</version>
+            <artifactId>spark-core_${scala.version}</artifactId>
+            <version>${spark.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.spark</groupId>
+            <artifactId>spark-sql_${scala.version}</artifactId>
+            <version>${spark.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-simple</artifactId>
+            <version>2.0.13</version>
         </dependency>
         <dependency>
             <groupId>org.json</groupId>
             <artifactId>json</artifactId>
             <version>20240303</version>
         </dependency>
-        <!-- Agrega aquí tus dependencias -->
     </dependencies>
 
     <build>
@@ -73,6 +85,32 @@
                     </execution>
                 </executions>
             </plugin>
+
+            <!-- Plugin para ejecutar la aplicación con flags JVM -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.1.0</version>
+                <configuration>
+                    <mainClass>main.FeedReaderMain</mainClass>
+                    <arguments>
+                        <!-- No args para el main, si los tenés acá los agregás -->
+                    </arguments>
+                    <executable>java</executable>
+                    <commandlineArgs>
+                        --add-opens java.base/sun.nio.ch=ALL-UNNAMED 
+                        --add-opens java.base/java.lang=ALL-UNNAMED 
+                        --add-opens java.base/java.lang.reflect=ALL-UNNAMED 
+                        --add-opens java.base/java.io=ALL-UNNAMED 
+                        --add-opens java.base/java.util=ALL-UNNAMED 
+                        --add-opens java.base/sun.security.action=ALL-UNNAMED 
+                        --add-opens java.base/sun.security.util=ALL-UNNAMED 
+                        -cp target/feedreader-1.0-SNAPSHOT-jar-with-dependencies.jar 
+                        main.FeedReaderMain
+                    </commandlineArgs>
+                </configuration>
+            </plugin>
+
         </plugins>
     </build>
 </project>
