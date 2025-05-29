@@ -2,7 +2,11 @@ package main;
 //import java.util.List;
 
 import parser.*;
-
+import scala.Tuple2;
+import org.apache.spark.api.java.JavaPairRDD;
+import org.apache.spark.api.java.JavaRDD;
+import org.apache.spark.sql.SparkSession;
+import org.apache.spark.sql.Dataset;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -29,7 +33,15 @@ public class FeedReaderMain {
          * LLamar al prettyPrint del Feed para ver los articulos del feed en forma
          * legible y amigable para el usuario
          */
-        
+        SparkSession spark = SparkSession
+                .builder()
+                .appName("WordCounter")
+                .master("local[*]") // Ejecuta en modo local usando todos los núcleos
+                .getOrCreate();
+
+
+
+
         List<Feed> feeds = new ArrayList<>();
         try {
             String filepath = "config/subscriptions.json";
