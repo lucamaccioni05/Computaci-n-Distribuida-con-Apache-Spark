@@ -1,20 +1,19 @@
 package main;
-//import java.util.List;
 
-import parser.*;
 import scala.Tuple2;
-import org.apache.spark.api.java.JavaPairRDD;
-import org.apache.spark.api.java.JavaRDD;
-import org.apache.spark.sql.SparkSession;
 import org.apache.spark.sql.Dataset;
+import parser.*;
+import org.apache.spark.api.java.JavaRDD;
+import org.apache.spark.api.java.JavaSparkContext;
+import org.apache.spark.sql.SparkSession;
 import java.util.ArrayList;
 import java.util.List;
-
 import feed.*;
 import subscription.*;
 import httpRequest.*;
 import namedEntity.*;
 import namedEntity.heuristic.*;
+
 
 public class FeedReaderMain {
 
@@ -35,7 +34,7 @@ public class FeedReaderMain {
          */
         SparkSession spark = SparkSession
                 .builder()
-                .appName("WordCounter")
+                .appName("FeedReader")
                 .master("local[*]") // Ejecuta en modo local usando todos los núcleos
                 .getOrCreate();
 
@@ -48,8 +47,9 @@ public class FeedReaderMain {
             SubscriptionParser parserSub = new SubscriptionParser();
             Subscription subscription = parserSub.parser(filepath);
             int size = subscription.getSubscrptionsSize();
-            
 
+            // Crear una lista de URLs para procesar
+            List<String> urls = new ArrayList<>();
             for (int i = 0; i < size; i++) {
                 SingleSubscription singlesub = subscription.getSingleSubscription(i);
                 String url = singlesub.getUrl();
@@ -57,14 +57,28 @@ public class FeedReaderMain {
                 if ("rss".equals(urltype)) {
                     for (int j = 0; j < singlesub.getUlrParamsSize(); j++) {
                         String param = singlesub.getUlrParams(j);
-                        HttpRequester httpreq = new HttpRequester();
-
-                        String feedrssxml = httpreq.getFeedRss(url, param);
-                        RssParser parserRss = new RssParser();
-                        feeds.add(parserRss.parser(feedrssxml));
+                        String urlWithParam = String.format(url, param);
+                        urls.add(urlWithParam);
                     }
-                } // no implementado el caso de reddit
+                }
             }
+
+            // Crear un RDD de las URLs
+            JavaSparkContext jsc = new JavaSparkContext(spark.sparkContext());
+            JavaRDD<String> urlsRDD = jsc.parallelize(urls, 4);
+
+            // Mapear el RDD para realizar las solicitudes HTTP y parsear los feeds
+            JavaRDD<Feed> feedsRDD = urlsRDD.map(url -> {
+                HttpRequester httpreq = new HttpRequester();
+                String feedrssxml = httpreq.getFeedRss(url); // El parámetro ya está en la URL
+                RssParser parserRss = new RssParser();
+                return parserRss.parser(feedrssxml);
+            });
+
+            // Recolectar los resultados en una lista
+            feeds = feedsRDD.collect();
+            jsc.close();
+
         } catch (Exception e) {
             System.out.println("Error al parsear la suscripción:");
             e.printStackTrace();
@@ -127,5 +141,6 @@ public class FeedReaderMain {
         } else {
             printHelp();
         }
+        spark.stop();
     }
 }

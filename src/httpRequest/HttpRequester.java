@@ -13,12 +13,10 @@ import java.net.URL;
 public class HttpRequester {
 	
 
-	public String getFeedRss(String urlFeed, String parameter){
-		StringBuilder content = new StringBuilder();
+	public String getFeedRss(String urlFeed){
 		String feedRssXml = null;
 		try{
-			String urlWithParam = String.format(urlFeed, parameter);
-			URL url = new URL(urlWithParam);
+			URL url = new URL(urlFeed);
 			HttpURLConnection con = (HttpURLConnection) url.openConnection();
 			con.setRequestMethod("GET");
 			con.setRequestProperty("Content-Type", "application/rss+xml");
