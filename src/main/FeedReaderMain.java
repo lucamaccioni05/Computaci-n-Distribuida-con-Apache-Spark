@@ -1,18 +1,34 @@
 package main;
 
 import scala.Tuple2;
+
 import org.apache.spark.sql.Dataset;
+
 import parser.*;
+
 import org.apache.spark.api.java.JavaRDD;
 import org.apache.spark.api.java.JavaSparkContext;
 import org.apache.spark.sql.SparkSession;
+import org.apache.spark.api.java.JavaPairRDD;
+
+
 import java.util.ArrayList;
 import java.util.List;
+
 import feed.*;
 import subscription.*;
 import httpRequest.*;
 import namedEntity.*;
 import namedEntity.heuristic.*;
+import java.util.Arrays;
+import java.util.regex.Pattern;
+
+
+import java.util.*;
+import java.io.*; 
+
+import org.apache.commons.math3.geometry.Space;
+import org.apache.spark.sql.catalyst.expressions.PrintToStderr;
 
 
 public class FeedReaderMain {
@@ -20,7 +36,7 @@ public class FeedReaderMain {
     private static void printHelp() {
         System.out.println("Please, call this program in correct way: FeedReader [-ne]");
     }
-
+    private static final Pattern SPACE = Pattern.compile(" ");
     public static void main(String[] args) {
         System.out.println("************* FeedReader version 1.0 *************");
         /*
@@ -39,6 +55,8 @@ public class FeedReaderMain {
                 .getOrCreate();
 
 
+
+        
 
 
         List<Feed> feeds = new ArrayList<>();
@@ -115,9 +133,29 @@ public class FeedReaderMain {
              * LLamar al prettyPrint de la tabla de entidades nombradas del feed.
              */
             try {
-                
-                NamedEntity ne=null;
                 QuickHeuristic qh = new QuickHeuristic();
+                String filepathFeeds = "src/main/Feeds.txt";
+                PrintWriter writer = new PrintWriter(filepathFeeds);
+                for (Feed i : feeds){
+                    writer.print(i.toString());
+                }
+                JavaRDD<String> lines = spark.read().textFile(filepathFeeds).javaRDD();
+                JavaRDD<String> words = lines.flatMap(s -> Arrays.asList(SPACE.split(s)).iterator());
+                JavaPairRDD<String, Integer> ones = words.mapToPair(s -> {
+                    if (qh.isEntity(s)) {
+                        return new Tuple2<>(s, 1);
+                    } else {
+                        return null; // or you can choose to return a special value
+                    }
+                }).filter(Objects::nonNull); // Filter out null values
+
+                JavaPairRDD <String, Integer> counts = ones.reduceByKey((i1, i2) -> i1 + i2);
+                List <Tuple2<String,Integer>> output = counts.collect();
+                for(Tuple2<?,?> tuple : output){
+                    System.out.println(tuple._1() + " : " + tuple._2());
+                } 
+                /*NamedEntity ne=null;
+                
                 for(Feed feedIterator: feeds){
                     for(Article articleIterator: feedIterator.getArticleList()){
                         articleIterator.computeNamedEntities(qh);
@@ -141,7 +179,7 @@ public class FeedReaderMain {
                         }
                     }   
                 }
-            
+            */
             }catch (Exception e) {
                 System.out.println("Error al parsear la suscripción:");
                 e.printStackTrace();
