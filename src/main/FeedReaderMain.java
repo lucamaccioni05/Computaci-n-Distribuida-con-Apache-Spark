@@ -141,25 +141,31 @@ public class FeedReaderMain {
                 }
                 JavaRDD<String> lines = jsc.textFile(filepathFeeds);
                 JavaRDD<String> words = lines.flatMap(s -> Arrays.asList(SPACE.split(s)).iterator());
-                JavaPairRDD<String, Integer> ones = words.mapToPair(s -> {
+                JavaPairRDD<Tuple2<String,String>, Integer> ones = words.mapToPair(s -> {
                     if (qh.isEntity(s)) {
-                        return new Tuple2<>(s, 1);
+                        return new Tuple2<>(new Tuple2<>(s,qh.getCategory(s)), 1);
                     } else {
                         return null; // or you can choose to return a special value
                     }
                 }).filter(Objects::nonNull); // Filter out null values
 
-                JavaPairRDD <String, Integer> counts = ones.reduceByKey((i1, i2) -> i1 + i2);
-                List <Tuple2<String,Integer>> output = counts.collect();
+                JavaPairRDD <Tuple2<String,String>, Integer> counts = ones.reduceByKey((i1, i2) -> i1 + i2);
+                List <Tuple2<Tuple2<String,String>,Integer>> output = counts.collect();
                 NamedEntity ne = null; 
-                for (Tuple2 <?,? > tuple : output){
-                    ne = new NamedEntity (tuple._1());
+               
+                for(Tuple2<Tuple2<String,String> ,Integer> tuple : output){
+                    if ("Person".equals(tuple._1()._2())) {
+                        PersonEntity person = new PersonEntity(tuple._1()._1(),tuple._1()._2() , tuple._2(), qh.getPersonsFirstName(tuple._1()._1()), tuple._1()._1(), qh.getPersonsTitle(tuple._1()._1()));
+                        person.prettyPrint();
+                    } else if ("Company".equals(tuple._1()._2())) {
+                        CompanyEntity company = new CompanyEntity(tuple._1()._1(), tuple._1()._2(), tuple._2(), tuple._1()._1(), qh.getCompanyMembers(tuple._1()._1()), qh.getCompanyKind(tuple._1()._1()));
+                        company.prettyPrint();
+                    } else if ("Country".equals(tuple._1()._2())) {
+                        CountryEntity country = new CountryEntity(tuple._1()._1(), tuple._1()._2(), tuple._2(), qh.getCountryPopulation(tuple._1()._1()), qh.getCountryLanguage(tuple._1()._1()));
+                        country.prettyPrint();
+                    }
+
                 }
-                /*for(Tuple2<?,?> tuple : output){
-                    System.out.println(tuple._1() + " : " + tuple._2());
-                }*/
-                
-            
                 
                 jsc.close(); 
             }catch (Exception e) {
