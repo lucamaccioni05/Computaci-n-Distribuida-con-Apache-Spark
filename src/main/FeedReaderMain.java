@@ -58,7 +58,7 @@ public class FeedReaderMain {
 
         
 
-
+        JavaSparkContext jsc = new JavaSparkContext(spark.sparkContext());
         List<Feed> feeds = new ArrayList<>();
         try {
             String filepath = "config/subscriptions.json";
@@ -82,7 +82,7 @@ public class FeedReaderMain {
             }
 
             // Crear un RDD de las URLs
-            JavaSparkContext jsc = new JavaSparkContext(spark.sparkContext());
+            
             JavaRDD<String> urlsRDD = jsc.parallelize(urls, 4);
 
             // Mapear el RDD para realizar las solicitudes HTTP y parsear los feeds
@@ -106,7 +106,7 @@ public class FeedReaderMain {
 
             // Recolectar los resultados en una lista
             feeds = feedsRDD.collect();
-            jsc.close();
+            
 
         } catch (Exception e) {
             System.out.println("Error al parsear la suscripción:");
@@ -116,7 +116,7 @@ public class FeedReaderMain {
 
 
         if (args.length == 0) {
-
+            jsc.close();
             for (Feed i : feeds) {
                 i.prettyPrint();
             }
@@ -133,13 +133,13 @@ public class FeedReaderMain {
              * LLamar al prettyPrint de la tabla de entidades nombradas del feed.
              */
             try {
-                QuickHeuristic qh = new QuickHeuristic();
-                String filepathFeeds = "src/main/Feeds.txt";
+                DumbHeuristic qh = new DumbHeuristic();
+                String filepathFeeds = "/Users/lucamaccioni/Documents/paradigmas/lab3/paradigmas25-g35-lab3/src/main/Feeds.txt";
                 PrintWriter writer = new PrintWriter(filepathFeeds);
                 for (Feed i : feeds){
                     writer.print(i.toString());
                 }
-                JavaRDD<String> lines = spark.read().textFile(filepathFeeds).javaRDD();
+                JavaRDD<String> lines = jsc.textFile(filepathFeeds);
                 JavaRDD<String> words = lines.flatMap(s -> Arrays.asList(SPACE.split(s)).iterator());
                 JavaPairRDD<String, Integer> ones = words.mapToPair(s -> {
                     if (qh.isEntity(s)) {
@@ -151,35 +151,17 @@ public class FeedReaderMain {
 
                 JavaPairRDD <String, Integer> counts = ones.reduceByKey((i1, i2) -> i1 + i2);
                 List <Tuple2<String,Integer>> output = counts.collect();
-                for(Tuple2<?,?> tuple : output){
+                NamedEntity ne = null; 
+                for (Tuple2 <?,? > tuple : output){
+                    ne = new NamedEntity (tuple._1());
+                }
+                /*for(Tuple2<?,?> tuple : output){
                     System.out.println(tuple._1() + " : " + tuple._2());
-                } 
-                /*NamedEntity ne=null;
+                }*/
                 
-                for(Feed feedIterator: feeds){
-                    for(Article articleIterator: feedIterator.getArticleList()){
-                        articleIterator.computeNamedEntities(qh);
-                        int sizeNeList=articleIterator.getSizeNeList();
-                        if(sizeNeList>0){
-                            ne=articleIterator.getNeFromList(0);
-                        }
-                    }
-                }
-                if (ne != null) {
-                    for (String h : ne.timesMentioned.keySet()) {
-                        if ("Person".equals(qh.getCategory(h))) {
-                            PersonEntity person = new PersonEntity(h, qh.getCategory(h), ne.timesMentioned.get(h), qh.getPersonsFirstName(h), h, qh.getPersonsTitle(h));
-                            person.prettyPrint();
-                        } else if ("Company".equals(qh.getCategory(h))) {
-                            CompanyEntity company = new CompanyEntity(h, qh.getCategory(h), ne.timesMentioned.get(h), h, qh.getCompanyMembers(h), qh.getCompanyKind(h)); 
-                            company.prettyPrint();
-                        } else if ("Country".equals(qh.getCategory(h))) {
-                            CountryEntity country = new CountryEntity(h, qh.getCategory(h), ne.timesMentioned.get(h), qh.getCountryPopulation(h), qh.getCountryLanguage(h));
-                            country.prettyPrint();
-                        }
-                    }   
-                }
-            */
+            
+                
+                jsc.close(); 
             }catch (Exception e) {
                 System.out.println("Error al parsear la suscripción:");
                 e.printStackTrace();
@@ -191,5 +173,6 @@ public class FeedReaderMain {
             printHelp();
         }
         spark.stop();
+        
     }
 }
