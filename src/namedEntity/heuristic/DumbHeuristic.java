@@ -1,8 +1,9 @@
 package namedEntity.heuristic;
 
+import java.io.Serializable;
 import java.util.Map;
 
-public class DumbHeuristic extends Heuristic {
+public class DumbHeuristic extends Heuristic implements Serializable {
 
     private static Map<String, String> keyWords = Map.of(
             "Microsft", "Company",
