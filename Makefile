@@ -1,7 +1,7 @@
 JAR=target/feedreader-1.0-SNAPSHOT-jar-with-dependencies.jar
 MAIN=main.FeedReaderMain
 
-.PHONY: all build run run-ne clean
+.PHONY: all build run run-ne run-all clean full full-ne
 
 all: build
 
@@ -28,5 +28,19 @@ run-ne: build
 	     --add-opens java.base/sun.security.util=ALL-UNNAMED \
 	     -jar $(JAR) -ne
 
+run-all: build
+	$(MAKE) run
+	$(MAKE) run-ne
+
 clean:
 	mvn clean
+
+full:
+	mvn compile
+	mvn clean package
+	$(MAKE) run
+
+full-ne:
+	mvn compile
+	mvn clean package
+	$(MAKE) run-ne
